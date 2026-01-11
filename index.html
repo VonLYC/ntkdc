@@ -1,0 +1,2106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#2d1b4e">
+    <!-- 安卓全屏和横屏支持 -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="screen-orientation" content="landscape">
+    <title>Our 1000-Day Journey 💕</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/kaboom@3000.0.0/dist/kaboom.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        /* iPhone 14 Pro 安全区域适配 */
+        :root {
+            --sat: env(safe-area-inset-top, 0px);
+            --sar: env(safe-area-inset-right, 0px);
+            --sab: env(safe-area-inset-bottom, 0px);
+            --sal: env(safe-area-inset-left, 0px);
+        }
+        
+        body {
+            font-family: 'ZCOOL KuaiLe', cursive;
+            overflow: hidden;
+            touch-action: none;
+            background: #1a1a2e;
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        #game-container {
+            width: 100vw !important;
+            height: 100vh !important;
+            position: fixed;
+            top: 0;
+            left: 0;
+            overflow: hidden;
+        }
+        
+        /* 横屏提示 - 默认显示，横屏后自动隐藏 */
+        #rotate-hint {
+            display: flex;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #2d1b4e 0%, #1a0a2e 100%);
+            z-index: 9999;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        #rotate-hint .rotate-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+            animation: rotatePhone 2s ease-in-out infinite;
+        }
+        
+        @keyframes rotatePhone {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(90deg); }
+        }
+        
+        /* 竖屏时显示横屏提示 */
+        @media (orientation: portrait) {
+            #rotate-hint {
+                display: flex !important;
+            }
+        }
+        
+        /* 横屏时隐藏提示 */
+        @media (orientation: landscape) {
+            #rotate-hint {
+                display: none !important;
+            }
+        }
+        
+        /* 宽度小于高度时也显示提示（兼容某些安卓） */
+        @media (max-aspect-ratio: 1/1) {
+            #rotate-hint {
+                display: flex !important;
+            }
+        }
+        
+        /* 不用全局强行缩放 canvas（部分安卓全屏会算错），缩放交给 JS 动态计算 */
+        canvas {
+            display: block;
+        }
+        
+        
+        .pixel-font {
+            font-family: 'Press Start 2P', cursive;
+        }
+        
+        /* 开始界面 - 适配全面屏 */
+        #start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #2d1b4e 0%, #1a0a2e 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+            padding-top: calc(40px + var(--sat));
+            padding-bottom: calc(30px + var(--sab));
+        }
+        
+        #start-screen h1 {
+            font-family: 'Press Start 2P', cursive;
+            font-size: clamp(14px, 4vw, 24px);
+            color: #ff6b9d;
+            text-align: center;
+            text-shadow: 0 0 10px #ff6b9d, 0 0 20px #ff6b9d, 0 0 30px #ff6b9d;
+            margin-bottom: 20px;
+            line-height: 1.8;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes glow {
+            from { text-shadow: 0 0 10px #ff6b9d, 0 0 20px #ff6b9d; }
+            to { text-shadow: 0 0 20px #ff6b9d, 0 0 40px #ff6b9d, 0 0 60px #ff6b9d; }
+        }
+        
+        .hearts-container {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        
+        .pixel-heart {
+            width: 30px;
+            height: 30px;
+            background: #ff6b9d;
+            position: relative;
+            transform: rotate(-45deg);
+            animation: heartbeat 1s ease-in-out infinite;
+        }
+        
+        .pixel-heart::before,
+        .pixel-heart::after {
+            content: '';
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: #ff6b9d;
+            border-radius: 50%;
+        }
+        
+        .pixel-heart::before { top: -15px; left: 0; }
+        .pixel-heart::after { left: 15px; top: 0; }
+        
+        .pixel-heart:nth-child(2) { animation-delay: 0.2s; }
+        .pixel-heart:nth-child(3) { animation-delay: 0.4s; }
+        
+        @keyframes heartbeat {
+            0%, 100% { transform: rotate(-45deg) scale(1); }
+            50% { transform: rotate(-45deg) scale(1.1); }
+        }
+        
+        #start-btn {
+            font-family: 'Press Start 2P', cursive;
+            font-size: clamp(12px, 3vw, 16px);
+            padding: 15px 30px;
+            background: linear-gradient(180deg, #ff6b9d 0%, #c44569 100%);
+            border: 4px solid #fff;
+            color: white;
+            cursor: pointer;
+            margin-top: 30px;
+            box-shadow: 0 6px 0 #8b2a4a, 0 0 20px rgba(255, 107, 157, 0.5);
+            transition: all 0.1s;
+            image-rendering: pixelated;
+        }
+        
+        #start-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #8b2a4a;
+        }
+        
+        .subtitle {
+            color: #a8a8d8;
+            font-size: clamp(12px, 3vw, 16px);
+            margin-top: 15px;
+            text-align: center;
+        }
+        
+        /* 回忆弹窗 */
+        #memory-modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            padding: 20px;
+            backdrop-filter: blur(5px);
+        }
+        
+        .memory-card {
+            background: linear-gradient(135deg, #2d1b4e 0%, #1a0a2e 100%);
+            border: 4px solid #ff6b9d;
+            border-radius: 16px;
+            padding: 25px;
+            max-width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 0 30px rgba(255, 107, 157, 0.3);
+            animation: modalPopIn 0.3s ease-out;
+        }
+        
+        @keyframes modalPopIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        
+        .memory-card h2 {
+            font-family: 'Press Start 2P', cursive;
+            color: #ff6b9d;
+            font-size: clamp(12px, 3vw, 18px);
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .memory-card .day-badge {
+            background: #ff6b9d;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            margin-bottom: 15px;
+            display: inline-block;
+        }
+        
+        .memory-card img {
+            width: 100%;
+            max-height: 50vh; /* 最大占屏幕一半高度 */
+            object-fit: contain; /* 完整显示图片，不裁剪 */
+            border-radius: 8px;
+            margin: 15px 0;
+            border: 3px solid #a8a8d8;
+            background: rgba(0,0,0,0.3); /* 图片背景色 */
+        }
+        
+        .memory-card p {
+            color: #e8e8f8;
+            font-size: clamp(14px, 3.5vw, 18px);
+            line-height: 1.8;
+            text-align: center;
+        }
+        
+        .memory-card button {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            padding: 12px 25px;
+            background: #ff6b9d;
+            border: none;
+            color: white;
+            cursor: pointer;
+            margin-top: 20px;
+            border-radius: 8px;
+        }
+        
+        /* 结局界面 */
+        #ending-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #1a0a2e 0%, #0d0518 100%);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 300;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .ending-content {
+            text-align: center;
+            max-width: 90%;
+        }
+        
+        .ending-content h1 {
+            font-family: 'Press Start 2P', cursive;
+            font-size: clamp(16px, 4vw, 28px);
+            color: #ff6b9d;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px #ff6b9d;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+        
+        .ending-letter {
+            background: rgba(255, 107, 157, 0.1);
+            border: 2px solid #ff6b9d;
+            border-radius: 16px;
+            padding: 25px;
+            margin: 20px 0;
+        }
+        
+        .ending-letter p {
+            color: #e8e8f8;
+            font-size: clamp(14px, 3.5vw, 18px);
+            line-height: 2;
+            text-align: left;
+        }
+        
+        .ending-letter .signature {
+            text-align: right;
+            color: #ff6b9d;
+            margin-top: 20px;
+            font-style: italic;
+        }
+        
+        /* 粒子效果 */
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            animation: particleFall linear forwards;
+        }
+        
+        @keyframes particleFall {
+            0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+        
+        /* HUD - 横屏适配 */
+        #game-hud {
+            position: absolute;
+            top: 10px;
+            left: calc(15px + var(--sal));
+            right: calc(15px + var(--sar));
+            display: none;
+            justify-content: space-between;
+            align-items: flex-start;
+            z-index: 50;
+            pointer-events: none;
+        }
+        
+        .hud-item {
+            background: rgba(0, 0, 0, 0.6);
+            padding: 8px 15px;
+            border-radius: 8px;
+            border: 2px solid #ff6b9d;
+        }
+        
+        .hud-item span {
+            font-family: 'Press Start 2P', cursive;
+            font-size: clamp(10px, 2.5vw, 14px);
+            color: #fff;
+        }
+        
+        .stage-indicator {
+            font-size: clamp(8px, 2vw, 12px) !important;
+            color: #a8a8d8 !important;
+        }
+        
+        /* 控制提示 - 横屏适配 */
+        #controls-hint {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 12px;
+            text-align: center;
+            z-index: 50;
+            pointer-events: none;
+            animation: fadeInOut 3s ease-in-out infinite;
+            white-space: nowrap;
+        }
+        
+        @keyframes fadeInOut {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.8; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 横屏提示 -->
+    <div id="rotate-hint">
+        <div class="rotate-icon">📱</div>
+        <h2 style="font-family: 'ZCOOL KuaiLe'; font-size: 24px; margin-bottom: 10px;">请横屏游玩</h2>
+        <p style="font-size: 16px; opacity: 0.8; margin-bottom: 20px;">旋转手机获得最佳体验 💕</p>
+        <button id="fullscreen-btn" style="
+            font-family: 'ZCOOL KuaiLe';
+            font-size: 16px;
+            padding: 12px 30px;
+            background: linear-gradient(180deg, #ff6b9d 0%, #c44569 100%);
+            border: 3px solid #fff;
+            color: white;
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(255, 107, 157, 0.4);
+        ">点击进入全屏横屏模式</button>
+        <p style="font-size: 12px; opacity: 0.5; margin-top: 15px;">或手动旋转手机</p>
+    </div>
+    
+    <div id="game-container">
+        <!-- 开始界面 -->
+        <div id="start-screen">
+            <h1>Our 1000-Day<br>Journey</h1>
+            <div class="hearts-container">
+                <div class="pixel-heart"></div>
+                <div class="pixel-heart"></div>
+                <div class="pixel-heart"></div>
+            </div>
+            <p class="subtitle">一起走过的1000天</p>
+            <button id="start-btn">开始旅程</button>
+            <p class="subtitle" style="margin-top: 30px; font-size: 12px; opacity: 0.7;">
+                👆 点击上方跳跃（支持二段跳）<br>
+                穿越1000天，跑向他的怀抱 💕
+            </p>
+        </div>
+        
+        <!-- 回忆弹窗 -->
+        <div id="memory-modal">
+            <div class="memory-card">
+                <span class="day-badge" id="memory-day">Day 100</span>
+                <h2 id="memory-title">回忆标题</h2>
+                <img id="memory-img" src="" alt="回忆照片" style="display: none;">
+                <p id="memory-text">回忆内容</p>
+                <button id="memory-close">继续旅程 ❤️</button>
+            </div>
+        </div>
+        
+        <!-- 结局界面 -->
+        <div id="ending-screen">
+            <div class="ending-content">
+                <h1>🎉 1000天快乐 🎉</h1>
+                <!-- 结局：她终于跑到你身边了！显示两个人在一起 -->
+                <div style="display: flex; justify-content: center; align-items: flex-end; gap: 20px; margin: 20px 0;">
+                    <img id="ending-girlfriend-img" src="assets/girlfriend.png" alt="她" 
+                         style="width: 100px; height: auto; 
+                                border-radius: 12px; 
+                                animation: float 3s ease-in-out infinite;
+                                image-rendering: auto;">
+                    <span style="font-size: 40px; animation: heartPulse 1s ease-in-out infinite;">❤️</span>
+                    <div id="ending-boyfriend" 
+                         style="width: 60px; height: 80px; 
+                                background: linear-gradient(180deg, #4a90d9 40%, #2c3e50 40%);
+                                border-radius: 50% 50% 10% 10% / 30% 30% 10% 10%;
+                                position: relative;
+                                animation: float 3s ease-in-out infinite 0.5s;">
+                        <!-- 像素男生头 -->
+                        <div style="width: 30px; height: 30px; background: #FFE4C4; border-radius: 50%; 
+                                    position: absolute; top: -20px; left: 15px;"></div>
+                        <div style="width: 30px; height: 15px; background: #333; border-radius: 50% 50% 0 0; 
+                                    position: absolute; top: -25px; left: 15px;"></div>
+                    </div>
+                </div>
+                <style>
+                    @keyframes heartPulse {
+                        0%, 100% { transform: scale(1); }
+                        50% { transform: scale(1.3); }
+                    }
+                </style>
+                <style>
+                    @keyframes float {
+                        0%, 100% { transform: translateY(0); }
+                        50% { transform: translateY(-10px); }
+                    }
+                </style>
+                <div class="ending-letter">
+                    <p id="ending-text">
+                        <!-- TODO: 这里替换为你想对女朋友说的话 -->
+                    </p>
+                    <p class="signature" id="ending-signature">
+                        <!-- TODO: 这里替换为你的署名 -->
+                    </p>
+                </div>
+                <button id="restart-btn" style="font-family: 'Press Start 2P'; padding: 15px 30px; background: #ff6b9d; border: none; color: white; cursor: pointer; border-radius: 8px; margin-top: 20px;">
+                    再玩一次 💕
+                </button>
+            </div>
+        </div>
+        
+        <!-- 游戏HUD -->
+        <div id="game-hud">
+            <div class="hud-item">
+                <span>Day <span id="day-counter">0</span></span>
+            </div>
+            <div class="hud-item">
+                <span class="stage-indicator" id="stage-name">相识</span>
+            </div>
+        </div>
+        
+        <div id="controls-hint">👆 上方跳跃（可二段跳）</div>
+    </div>
+
+<script>
+// ============================================================================
+// 🎮 配置区域 - 在这里自定义你们的故事！
+// ============================================================================
+
+const STORY_CONFIG = {
+    // TODO: 替换为你的像素小人图片路径（如果有的话）
+    // 如果没有图片，游戏会使用内置的像素角色
+    playerSprite: null, // 例如: "assets/me_pixel.png"
+    girlfriendSprite: "assets/girlfriend.png", // TODO: 把女朋友图片放到 assets 文件夹
+    
+    // ========== 阶段配置 ==========
+    // 从 Day -50 开始（暧昧期），Day 0 是正式在一起的日子 (2023.4.18)
+    stages: [
+        {
+            // Stage 0: 暧昧期 (Day -50 到 Day 0)
+            endDay: 0,
+            bgTheme: "aimei",
+            itemType: "heart",
+            itemName: "心动",
+            itemMeaning: "每一次心动，都把我们推近一点点",
+            itemDayGain: 3,
+            obstacleName: "犹豫",
+            obstacleMeaning: "想靠近又不敢的那一下",
+            obstacleDayLoss: 2,
+            bgColors: ["#ff9a9e", "#fecfef", "#ffdde1"],
+            stageName: "暧昧",
+            description: "心照不宣的日子"
+        },
+        {
+            // Stage 1: 墨墨背单词相识 & 确定关系 (Day 0-100)
+            endDay: 100,
+            bgTheme: "momo",
+            itemType: "book",
+            itemName: "单词书",
+            itemMeaning: "从一句“你好”开始，我们把彼此写进了生活",
+            itemDayGain: 4,
+            obstacleName: "错过",
+            obstacleMeaning: "消息没看到、话没说完的小遗憾",
+            obstacleDayLoss: 2,
+            bgColors: ["#4a90d9", "#87CEEB", "#E0FFFF"],
+            stageName: "相识",
+            description: "在墨墨背单词里相遇，正式在一起"
+        },
+        {
+            // Stage 2: 双人成行 (Day 100-250)
+            endDay: 250,
+            bgTheme: "it_takes_two",
+            itemType: "gamepad",
+            itemName: "手柄",
+            itemMeaning: "默契配合，通关的不止是游戏，还有距离",
+            itemDayGain: 5,
+            obstacleName: "小争执",
+            obstacleMeaning: "再合拍也会卡一下，但我们会一起修好",
+            obstacleDayLoss: 3,
+            bgColors: ["#FF8C42", "#FFD166", "#FF6B6B"],
+            stageName: "热恋",
+            description: "一起玩《双人成行》"
+        },
+        {
+            // Stage 3: 沪杭异地 & 南京旅行 (Day 250-500)
+            endDay: 500,
+            bgTheme: "shanghai_hangzhou",
+            itemType: "ticket",
+            itemName: "车票",
+            itemMeaning: "一张车票，就是一次奔赴",
+            itemDayGain: 5,
+            obstacleName: "距离",
+            obstacleMeaning: "隔着城市，也隔着拥抱",
+            obstacleDayLoss: 4,
+            bgColors: ["#2C3E50", "#3498DB", "#1ABC9C"],
+            stageName: "异地",
+            description: "沪杭异地，第一次南京旅行"
+        },
+        {
+            // Stage 4: 一起旅行 (Day 500-900)
+            endDay: 900,
+            bgTheme: "traveling",
+            itemType: "camera",
+            itemName: "相机",
+            itemMeaning: "把路途的风景，变成我们的回忆",
+            itemDayGain: 4,
+            obstacleName: "疲惫",
+            obstacleMeaning: "赶路很累，但你在就不苦",
+            obstacleDayLoss: 3,
+            bgColors: ["#8E44AD", "#E74C3C", "#F39C12"],
+            stageName: "旅行",
+            description: "无锡、嘉兴、台州、绍兴、长沙、上海、徐州、广州..."
+        },
+        {
+            // Stage 5: 北京上海新异地 (Day 900-1000)
+            endDay: 1000,
+            bgTheme: "beijing_shanghai",
+            itemType: "heart",
+            itemName: "想念",
+            itemMeaning: "不在一个城市，但一直在一个未来",
+            itemDayGain: 3,
+            obstacleName: "忙碌",
+            obstacleMeaning: "训练 / 工作把我们拉开，但不会把心拉远",
+            obstacleDayLoss: 4,
+            bgColors: ["#1a1a2e", "#e94560", "#0f3460"],
+            stageName: "未来",
+            description: "北京上海，心在一起"
+        }
+    ],
+    
+    // ========== 回忆触发配置 ==========
+    // Day 0 = 2023.4.18 正式在一起，负数是暧昧期
+    memories: [
+        {
+            day: -49,
+            title: "🎮 一起玩游戏吧！",
+            text: "2023年2月28日，那时候的我们开始一起玩游戏。《双人成行》让两个人的距离越来越近，在游戏里配合默契，感情也在一关一关中升温。",
+            img: "assets/20230228_gamejilu.jpg"
+        },
+        {
+            day: -19,
+            title: "💕 暧昧期的关心",
+            text: "2023年3月30日，那时候的我们，两个人彼此的距离逐渐拉近，已经彼此互称宝却还是隔着一层纱，似乎都有着那种心照不宣的默契。",
+            img: "assets/20230330_aimeiguanxin.jpg"
+        },
+        {
+            day: 0,
+            title: "💘 在一起啦！",
+            text: "2023年4月18日，我们正式在一起了！可惜找不到聊天记录了，记得当时你还问我说你觉得咋俩的关系是啥，咱就在暧昧的氛围中互相表白了！于是我就多了一个最好的女朋友！你也多了一个最好最好的男朋友！",
+            img: null // 可以添加在一起那天的照片
+        },
+        {
+            day: 2,
+            title: "📢 官宣！",
+            text: "2023年4月20日，我们官宣了！当时还是网恋在一起的，都没有一起的照片，还要去合成两个人的照片，还是你合成的！",
+            img: "assets/20230420_guanxuan.jpg"
+        },
+        {
+            day: 35,
+            title: "🥰 热恋期的甜蜜",
+            text: "确定关系后的每一天都是甜蜜的。当时每天还要讨论彼此的称呼是宝宝还是乖乖啥的，那个时候对方一切都是完美无瑕的！",
+            img: "assets/20230523_relianjilu.jpg"
+        },
+        {
+            day: 63,
+            title: "🚄 南京之旅",
+            text: "我永远会记得我们第一次见面的地方——南京！中山陵、南京博物馆...但印象最深刻的还是第一次和女孩子牵手、第一次抱抱、第一次亲亲、第一次momo！",
+            img: "assets/20230620_nanjing.jpg"
+        },
+        {
+            day: 193,
+            title: "🌶️ 长沙！",
+            text: "一起去长沙！臭豆腐、茶颜悦色、橘子洲头...我还记得当时高铁好久的说，好几个小时，坐得屁股都疼了！",
+            img: "assets/20231028_changsha.jpg"
+        },
+        {
+            day: 223,
+            title: "🏰 迪士尼！",
+            text: "我23年生日，既是我第一次去上海也是我第一次去迪士尼！现在想起来的话真感觉你就是我的公主，而我愿意做你的王子。",
+            img: "assets/20231127_disini.jpg"
+        },
+        {
+            day: 320,
+            title: "🌸 嘉兴之行",
+            text: "一起游嘉兴！南湖的美景，请看这是拍的最好的一张亲亲照！你的脸脸好白！",
+            img: "assets/20240303_jiaxing.jpg"
+        },
+        {
+            day: 365,
+            title: "🎂 一周年快乐！",
+            text: "2024年4月18日，我们在一起整整一年了！好像就是这次吃的肉肉蛋糕！",
+            img: "assets/20240418_yizhounian.jpg"
+        },
+        {
+            day: 398,
+            title: "🌲 滨江森林公园",
+            text: "2024年5月20日，这是我们第一次线下过520，这天我们一起去滨江森林公园！真的好享受那一天，舒服地躺躺在你腿上觉觉。我还记得在路上偷偷kiss你了嘿嘿",
+            img: "assets/20240520_binjiangsenlingongy.jpg"
+        },
+        {
+            day: 454,
+            title: "🏛️ 徐州之旅",
+            text: "害，当时就跑到北京实习了，跟领导请假了和你一起到徐州吃东西。起探索徐州！徐州真的价廉物美，下次我们还去！",
+            img: "assets/20240715_xuzhou.jpg"
+        },
+        {
+            day: 671,
+            title: "🌊 西湖散步",
+            text: "我们一起逛西湖。傍晚的湖面很温柔，在树荫下贴贴拍了这张合照。唯一的缺点就是那天好冷！而且当时我脚还受伤了，你叫我跳跳虎！",
+            img: "assets/20250119_xihu.jpg"
+        },
+        {
+            day: 809,
+            title: "🌺 广州之行",
+            text: "这是我的毕业旅行。一起去体验我家乡的早茶、肠粉...其实那次还蛮伤感的，我记得咋俩分开的时候都还哭哭了，都不知道分开后多久才能见面了呜呜呜",
+            img: "assets/20250705_guangzhou.jpg"
+        },
+        {
+            day: 915,
+            title: "💕 培训后第一次见面",
+            text: "2025年10月19日，分开那么久，终于又见面了！再不见面感觉人都快坏掉了！超级超级想你",
+            img: "assets/20251019_xunlianhoudiyicijianmian.jpg"
+        }
+    ],
+    
+    // ========== 第四阶段城市背景配置 ==========
+    // TODO: 如果有城市像素背景图片，可以在这里添加
+    cityBackgrounds: [
+        { name: "无锡", color: "#2ecc71" },
+        { name: "嘉兴", color: "#3498db" },
+        { name: "台州", color: "#9b59b6" },
+        { name: "绍兴", color: "#e67e22" },
+        { name: "长沙", color: "#e74c3c" },
+        { name: "上海", color: "#1abc9c" },
+        { name: "徐州", color: "#f39c12" },
+        { name: "广州", color: "#e91e63" }
+    ],
+    
+    // ========== 结局文字配置 ==========
+    endingLetter: {
+        // TODO: 这里写你想对她说的话！！！这是最重要的部分！！！
+        text: `臭臭老婆，
+
+没想到我们在一起居然都1000天了！
+
+从好友申请里的"学习小伙伴"，到一起在双人成行里"默契"配合，再到后来的每一次旅行、每一次视频通话...
+这1000天里，我们一起经历了太多太多。有甜蜜的相聚，也有不舍的分别；有开心的旅途，也有深夜的想念。
+但无论是甜蜜的一起旅游时，还是相隔千里时，我对你的爱从未改变。
+臭臭，我做这个的时候真的一直在哭，我想到了我们一起经历过的那么多个日日夜夜，多少个我读研和培训的晚上都是咱俩彼此陪着度过的。
+想到在一起的这1000天，咱俩真的是都从学生变成了打工人，想想真的不甚唏嘘，一个人在读研，一个人在培训，一个人当班主任，感觉真的好难！真的好想你！
+真的好喜欢好喜欢你，做这个游戏不知道你是怎么看的，可能还挺简陋的，但是真的是我的一份心意哦！（虽然有AI了但是之前没写过游戏还是挺难弄的）
+希望以此形式表达出即使不在同一个城市，也时刻想着你，爱你的心意！
+未来，我们一定会在同一个城市，一起醒来，一起吃早餐，一起度过每一个平凡又幸福的日子。
+感谢你出现在我的生命里，感谢你陪我走过这1000天！
+下一个1000天，下下一个1000天，我都想和你一起走。
+我爱你 ❤️`,
+        
+        // TODO: 替换为你的名字或昵称
+        signature: "永远爱你的lyc"
+    }
+};
+
+// ============================================================================
+// 🎮 游戏核心代码 - 一般不需要修改下面的内容
+// ============================================================================
+
+// 等待 DOM 加载完成
+document.addEventListener("DOMContentLoaded", initGame);
+
+function initGame() {
+    console.log("🚀 initGame 开始执行...");
+    
+    const container = document.getElementById("game-container");
+    console.log("📦 game-container:", container);
+
+    // 初始化 Kaboom：用稳定的逻辑分辨率 + letterbox 保比例（安卓机型差异更稳）
+    // 逻辑 16:9，实际会等比缩放到容器（可能有少量黑边，但不会“压缩变形”）
+    const BASE_W = 960;
+    const BASE_H = 540;
+
+    const k = kaboom({
+        root: container,
+        width: BASE_W,
+        height: BASE_H,
+        scale: 1,
+        background: [26, 26, 46],
+        stretch: false, // 不拉伸（拉伸会变形）
+        letterbox: false, // 我们自己做等比缩放（安卓全屏更稳）
+        crisp: false,
+    });
+    
+    console.log("✅ Kaboom 初始化完成，逻辑尺寸:", k.width(), "x", k.height());
+
+    // === 安卓适配关键：进入全屏/旋转后重新计算 canvas 的等比缩放 ===
+    function fitKaboomCanvas() {
+        if (!k?.canvas) return;
+        const rect = container.getBoundingClientRect();
+        const cw = rect.width || window.innerWidth;
+        const ch = rect.height || window.innerHeight;
+        const s = Math.max(0.1, Math.min(cw / BASE_W, ch / BASE_H));
+        const dw = Math.floor(BASE_W * s);
+        const dh = Math.floor(BASE_H * s);
+
+        k.canvas.style.position = "absolute";
+        k.canvas.style.left = "50%";
+        k.canvas.style.top = "50%";
+        k.canvas.style.transform = "translate(-50%, -50%)";
+        k.canvas.style.width = dw + "px";
+        k.canvas.style.height = dh + "px";
+    }
+
+    // 初次适配 + 监听全屏/旋转/地址栏变化
+    setTimeout(fitKaboomCanvas, 0);
+    window.addEventListener("resize", () => setTimeout(fitKaboomCanvas, 0), { passive: true });
+    window.addEventListener("orientationchange", () => setTimeout(fitKaboomCanvas, 80), { passive: true });
+    document.addEventListener("fullscreenchange", () => setTimeout(fitKaboomCanvas, 80));
+    document.addEventListener("webkitfullscreenchange", () => setTimeout(fitKaboomCanvas, 80));
+
+// 游戏状态
+let currentDay = -50; // 从暧昧期开始 (Day -50)
+let currentStageIndex = 0;
+let gameSpeed = 150;
+let isGameRunning = false;
+let triggeredMemories = new Set();
+let obstacleSpawnTimer = 0;
+let itemSpawnTimer = 0;
+let bgElementTimer = 0;
+let cityIndex = 0;
+let cityChangeTimer = 0;
+
+// 障碍碰撞冷却（避免一次触碰扣多次）
+let hurtCooldown = 0;
+
+// DOM 元素
+const startScreen = document.getElementById("start-screen");
+const memoryModal = document.getElementById("memory-modal");
+const endingScreen = document.getElementById("ending-screen");
+const gameHud = document.getElementById("game-hud");
+const dayCounter = document.getElementById("day-counter");
+const stageName = document.getElementById("stage-name");
+const controlsHint = document.getElementById("controls-hint");
+
+// ========== 像素精灵生成 ==========
+
+// 生成像素角色
+function createPixelCharacter(isGirlfriend = false) {
+    const size = 32;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    
+    // 像素风格角色
+    const pixels = isGirlfriend ? [
+        // 女生角色 - 粉色主题
+        { x: 12, y: 4, w: 8, h: 8, c: "#FFE4C4" },  // 头
+        { x: 10, y: 2, w: 12, h: 4, c: "#8B4513" }, // 头发上
+        { x: 8, y: 4, w: 4, h: 8, c: "#8B4513" },   // 头发左
+        { x: 20, y: 4, w: 4, h: 8, c: "#8B4513" },  // 头发右
+        { x: 14, y: 6, w: 2, h: 2, c: "#333" },     // 左眼
+        { x: 18, y: 6, w: 2, h: 2, c: "#333" },     // 右眼
+        { x: 15, y: 9, w: 4, h: 1, c: "#ff6b9d" },  // 嘴
+        { x: 12, y: 12, w: 8, h: 10, c: "#ff6b9d" },// 裙子
+        { x: 10, y: 14, w: 4, h: 6, c: "#ff6b9d" }, // 左袖
+        { x: 18, y: 14, w: 4, h: 6, c: "#ff6b9d" }, // 右袖
+        { x: 10, y: 20, w: 4, h: 2, c: "#FFE4C4" }, // 左手
+        { x: 18, y: 20, w: 4, h: 2, c: "#FFE4C4" }, // 右手
+        { x: 12, y: 22, w: 4, h: 6, c: "#333" },    // 左腿
+        { x: 16, y: 22, w: 4, h: 6, c: "#333" },    // 右腿
+    ] : [
+        // 男生角色 - 蓝色主题
+        { x: 12, y: 4, w: 8, h: 8, c: "#FFE4C4" },  // 头
+        { x: 12, y: 2, w: 8, h: 4, c: "#333" },     // 头发
+        { x: 14, y: 6, w: 2, h: 2, c: "#333" },     // 左眼
+        { x: 18, y: 6, w: 2, h: 2, c: "#333" },     // 右眼
+        { x: 15, y: 9, w: 4, h: 1, c: "#c44569" },  // 嘴
+        { x: 12, y: 12, w: 8, h: 8, c: "#4a90d9" }, // 上衣
+        { x: 10, y: 12, w: 4, h: 6, c: "#4a90d9" }, // 左袖
+        { x: 18, y: 12, w: 4, h: 6, c: "#4a90d9" }, // 右袖
+        { x: 10, y: 18, w: 4, h: 2, c: "#FFE4C4" }, // 左手
+        { x: 18, y: 18, w: 4, h: 2, c: "#FFE4C4" }, // 右手
+        { x: 12, y: 20, w: 4, h: 8, c: "#2c3e50" }, // 左腿
+        { x: 16, y: 20, w: 4, h: 8, c: "#2c3e50" }, // 右腿
+    ];
+    
+    pixels.forEach(p => {
+        ctx.fillStyle = p.c;
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+    });
+    
+    return canvas.toDataURL();
+}
+
+// 生成收集道具
+function createItemSprite(type) {
+    const size = 24;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+
+    // 像素小工具：描边 + 填充，让图标更“精致”不廉价
+    function px(x, y, w, h, c) {
+        ctx.fillStyle = c;
+        ctx.fillRect(x, y, w, h);
+    }
+    function outlineRect(x, y, w, h, fill, stroke = "#1b1b2b") {
+        px(x, y, w, h, stroke);
+        px(x + 1, y + 1, w - 2, h - 2, fill);
+    }
+    
+    switch(type) {
+        case "book":
+            // 单词书
+            outlineRect(4, 2, 16, 20, "#4a90d9");
+            px(6, 4, 10, 2, "rgba(255,255,255,0.9)");
+            px(6, 8, 10, 2, "rgba(255,255,255,0.8)");
+            px(6, 12, 7, 2, "rgba(255,255,255,0.75)");
+            px(18, 3, 1, 18, "rgba(255,255,255,0.25)"); // 书脊高光
+            break;
+        case "gamepad":
+            // 手柄（双人成行）
+            outlineRect(4, 10, 16, 8, "#FFD166");
+            outlineRect(6, 8, 12, 6, "#FF8C42"); // 上层壳
+            px(8, 13, 2, 2, "#1b1b2b"); // 左键
+            px(10, 13, 2, 2, "#1b1b2b");
+            px(14, 12, 2, 2, "#1b1b2b"); // 右键
+            px(16, 14, 2, 2, "#1b1b2b");
+            px(11, 15, 2, 1, "rgba(255,255,255,0.5)"); // 高光
+            break;
+        case "ticket":
+        case "train": // 兼容旧配置
+            // 车票（避免看起来像“信封”）
+            outlineRect(2, 7, 20, 10, "#F8FAFF");
+            // 红色标题条
+            px(4, 9, 12, 2, "#e74c3c");
+            // 虚线撕口
+            for (let x = 4; x <= 18; x += 2) px(x, 12, 1, 1, "rgba(27,27,43,0.35)");
+            // QR/码点
+            px(17, 9, 3, 3, "#1b1b2b");
+            px(18, 10, 1, 1, "#F8FAFF");
+            // 座位/车次线条
+            px(4, 14, 9, 1, "rgba(27,27,43,0.45)");
+            px(4, 15, 6, 1, "rgba(27,27,43,0.35)");
+            break;
+        case "camera":
+            // 相机（旅行）
+            outlineRect(4, 9, 16, 10, "#8E44AD");
+            outlineRect(7, 6, 10, 4, "#8E44AD"); // 机顶
+            // 镜头
+            px(9, 12, 6, 6, "#1b1b2b");
+            px(10, 13, 4, 4, "#3498db");
+            px(11, 14, 2, 2, "rgba(255,255,255,0.7)");
+            // 闪光灯
+            px(6, 11, 2, 2, "rgba(255,255,255,0.85)");
+            break;
+        case "heart":
+            // 爱心
+            // 像素爱心 + 描边
+            px(8, 6, 3, 3, "#1b1b2b");
+            px(13, 6, 3, 3, "#1b1b2b");
+            px(7, 8, 10, 3, "#1b1b2b");
+            px(8, 11, 8, 3, "#1b1b2b");
+            px(9, 14, 6, 3, "#1b1b2b");
+            px(10, 17, 4, 2, "#1b1b2b");
+            // 填充
+            px(9, 7, 2, 2, "#ff6b9d");
+            px(14, 7, 2, 2, "#ff6b9d");
+            px(8, 9, 8, 2, "#ff6b9d");
+            px(9, 11, 6, 3, "#ff6b9d");
+            px(10, 14, 4, 2, "#ff6b9d");
+            px(11, 16, 2, 2, "#ff6b9d");
+            // 高光
+            px(10, 9, 2, 1, "rgba(255,255,255,0.65)");
+            break;
+        case "food":
+            // 兼容旧：改成“小吃碗”，不再随机球体
+            outlineRect(5, 12, 14, 7, "#F39C12");
+            px(7, 14, 10, 1, "rgba(255,255,255,0.65)");
+            px(8, 10, 1, 2, "rgba(255,255,255,0.5)"); // 蒸汽
+            px(12, 9, 1, 3, "rgba(255,255,255,0.45)");
+            px(16, 10, 1, 2, "rgba(255,255,255,0.4)");
+            break;
+    }
+    
+    return canvas.toDataURL();
+}
+
+// 生成障碍物
+function createObstacleSprite() {
+    const size = 32;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    
+    // 像素岩石障碍
+    ctx.fillStyle = "#5a5a6e";
+    ctx.fillRect(4, 16, 24, 16);
+    ctx.fillRect(8, 12, 16, 4);
+    ctx.fillRect(12, 8, 8, 4);
+    
+    // 高光
+    ctx.fillStyle = "#7a7a8e";
+    ctx.fillRect(6, 18, 4, 4);
+    ctx.fillRect(14, 14, 4, 4);
+    
+    return canvas.toDataURL();
+}
+
+// ========== 加载精灵 ==========
+// 加载女朋友的图片作为玩家角色
+k.loadSprite("player", "assets/girlfriend.png");
+k.loadSprite("player_default", createPixelCharacter(true)); // 备用
+k.loadSprite("boyfriend", createPixelCharacter(false));
+k.loadSprite("obstacle", createObstacleSprite());
+
+console.log("🎨 加载女朋友图片: assets/girlfriend.png");
+k.loadSprite("item_book", createItemSprite("book"));
+k.loadSprite("item_gamepad", createItemSprite("gamepad"));
+k.loadSprite("item_ticket", createItemSprite("ticket"));
+k.loadSprite("item_camera", createItemSprite("camera"));
+k.loadSprite("item_food", createItemSprite("food")); // 兼容旧
+k.loadSprite("item_heart", createItemSprite("heart"));
+
+// ========== 动态背景系统 ==========
+class DynamicBackground {
+    constructor() {
+        this.elements = [];
+        this.groundY = k.height() - Math.max(40, k.height() * 0.1); // 与物理地板保持一致
+    }
+    
+    getCurrentStage() {
+        return STORY_CONFIG.stages[currentStageIndex];
+    }
+    
+    update(dt) {
+        const stage = this.getCurrentStage();
+        
+        // 移动背景元素
+        this.elements = this.elements.filter(el => {
+            el.x -= gameSpeed * 0.3 * dt;
+            return el.x > -100;
+        });
+    }
+    
+    draw() {
+        const stage = this.getCurrentStage();
+        if (!stage) return;
+        
+        // 绘制渐变背景
+        const gradient = stage.bgColors;
+        const h = k.height();
+        
+        for (let i = 0; i < gradient.length - 1; i++) {
+            const y1 = (i / (gradient.length - 1)) * h;
+            const y2 = ((i + 1) / (gradient.length - 1)) * h;
+            k.drawRect({
+                pos: k.vec2(0, y1),
+                width: k.width(),
+                height: y2 - y1 + 1,
+                color: k.rgb(gradient[i]),
+            });
+        }
+        
+        // 根据阶段绘制主题元素
+        this.drawThemeElements(stage);
+        
+        // 绘制地面
+        k.drawRect({
+            pos: k.vec2(0, this.groundY),
+            width: k.width(),
+            height: 80,
+            color: k.rgb("#2c2c3c"),
+        });
+        
+        // 地面纹理
+        for (let x = 0; x < k.width(); x += 20) {
+            k.drawRect({
+                pos: k.vec2(x, this.groundY),
+                width: 2,
+                height: 10,
+                color: k.rgb("#3c3c4c"),
+            });
+        }
+    }
+    
+    drawThemeElements(stage) {
+        const theme = stage.bgTheme;
+        
+        switch(theme) {
+            case "momo":
+                this.drawMomoTheme();
+                break;
+            case "it_takes_two":
+                this.drawItTakesTwoTheme();
+                break;
+            case "shanghai_hangzhou":
+                this.drawCityTheme("sh_hz");
+                break;
+            case "traveling":
+                this.drawTravelingTheme();
+                break;
+            case "beijing_shanghai":
+                this.drawBeijingShanghaiTheme();
+                break;
+        }
+    }
+    
+    drawMomoTheme() {
+        // 漂浮的单词卡片
+        const time = k.time();
+        for (let i = 0; i < 5; i++) {
+            const x = (i * 100 + time * 20) % (k.width() + 100) - 50;
+            const y = 100 + Math.sin(time + i) * 30;
+            
+            // 卡片背景
+            k.drawRect({
+                pos: k.vec2(x, y),
+                width: 60,
+                height: 30,
+                radius: 4,
+                color: k.rgb(255, 255, 255),
+                opacity: 0.3,
+            });
+            
+            // 卡片上的"单词"线条
+            k.drawRect({
+                pos: k.vec2(x + 8, y + 8),
+                width: 44,
+                height: 4,
+                color: k.rgb(74, 144, 217),
+                opacity: 0.5,
+            });
+            k.drawRect({
+                pos: k.vec2(x + 8, y + 16),
+                width: 30,
+                height: 4,
+                color: k.rgb(74, 144, 217),
+                opacity: 0.5,
+            });
+        }
+    }
+    
+    drawItTakesTwoTheme() {
+        // 红蓝小人剪影
+        const time = k.time();
+        
+        // 红色小人
+        const redX = 50 + Math.sin(time * 2) * 20;
+        const redY = 150 + Math.cos(time * 2) * 10;
+        k.drawCircle({
+            pos: k.vec2(redX, redY),
+            radius: 15,
+            color: k.rgb("#e74c3c"),
+            opacity: 0.6,
+        });
+        k.drawRect({
+            pos: k.vec2(redX - 8, redY + 12),
+            width: 16,
+            height: 25,
+            color: k.rgb("#e74c3c"),
+            opacity: 0.6,
+        });
+        
+        // 蓝色小人
+        const blueX = k.width() - 80 + Math.sin(time * 2 + 1) * 20;
+        const blueY = 180 + Math.cos(time * 2 + 1) * 10;
+        k.drawCircle({
+            pos: k.vec2(blueX, blueY),
+            radius: 15,
+            color: k.rgb("#3498db"),
+            opacity: 0.6,
+        });
+        k.drawRect({
+            pos: k.vec2(blueX - 8, blueY + 12),
+            width: 16,
+            height: 25,
+            color: k.rgb("#3498db"),
+            opacity: 0.6,
+        });
+        
+        // 连接线 - 象征合作
+        k.drawLine({
+            p1: k.vec2(redX, redY),
+            p2: k.vec2(blueX, blueY),
+            width: 2,
+            color: k.rgb("#fff"),
+            opacity: 0.3 + Math.sin(time * 3) * 0.2,
+        });
+    }
+    
+    drawCityTheme(type) {
+        // 上海&杭州地标
+        const time = k.time();
+        
+        // 东方明珠（左侧）
+        const pearlX = 60;
+        const pearlBaseY = this.groundY;
+        
+        // 塔身
+        k.drawRect({
+            pos: k.vec2(pearlX - 4, pearlBaseY - 120),
+            width: 8,
+            height: 120,
+            color: k.rgb("#e74c3c"),
+            opacity: 0.5,
+        });
+        
+        // 球体
+        k.drawCircle({
+            pos: k.vec2(pearlX, pearlBaseY - 80),
+            radius: 12,
+            color: k.rgb("#ff6b9d"),
+            opacity: 0.6,
+        });
+        k.drawCircle({
+            pos: k.vec2(pearlX, pearlBaseY - 40),
+            radius: 8,
+            color: k.rgb("#ff6b9d"),
+            opacity: 0.6,
+        });
+        
+        // 雷峰塔（右侧）
+        const towerX = k.width() - 80;
+        const towerBaseY = this.groundY;
+        
+        // 多层塔
+        for (let i = 0; i < 5; i++) {
+            const y = towerBaseY - 20 - i * 18;
+            const w = 40 - i * 6;
+            k.drawRect({
+                pos: k.vec2(towerX - w/2, y),
+                width: w,
+                height: 15,
+                color: k.rgb("#8B4513"),
+                opacity: 0.5,
+            });
+            // 飞檐
+            k.drawRect({
+                pos: k.vec2(towerX - w/2 - 4, y - 3),
+                width: w + 8,
+                height: 4,
+                color: k.rgb("#654321"),
+                opacity: 0.5,
+            });
+        }
+        
+        // 高铁线
+        const trainY = this.groundY - 150;
+        k.drawLine({
+            p1: k.vec2(0, trainY),
+            p2: k.vec2(k.width(), trainY),
+            width: 3,
+            color: k.rgb("#fff"),
+            opacity: 0.2,
+        });
+        
+        // 移动的小高铁
+        const trainX = (time * 100) % (k.width() + 100) - 50;
+        k.drawRect({
+            pos: k.vec2(trainX, trainY - 8),
+            width: 40,
+            height: 12,
+            radius: 6,
+            color: k.rgb("#fff"),
+            opacity: 0.6,
+        });
+    }
+    
+    drawTravelingTheme() {
+        // 动态城市切换
+        const cities = STORY_CONFIG.cityBackgrounds;
+        const city = cities[cityIndex % cities.length];
+        
+        // 城市名称显示
+        k.drawText({
+            text: city.name,
+            pos: k.vec2(k.width() / 2, 80),
+            size: 24,
+            color: k.rgb(city.color),
+            opacity: 0.6,
+            anchor: "center",
+        });
+        
+        // 城市剪影
+        const time = k.time();
+        for (let i = 0; i < 6; i++) {
+            const x = i * 80;
+            const h = 50 + Math.sin(i * 0.7) * 30;
+            k.drawRect({
+                pos: k.vec2(x, this.groundY - h),
+                width: 50,
+                height: h,
+                color: k.rgb(city.color),
+                opacity: 0.3,
+            });
+        }
+        
+        // 装饰星星
+        for (let i = 0; i < 20; i++) {
+            const x = (i * 50 + time * 10) % k.width();
+            const y = 100 + (i * 37) % 200;
+            k.drawCircle({
+                pos: k.vec2(x, y),
+                radius: 1 + (i % 2),
+                color: k.rgb("#fff"),
+                opacity: 0.3 + Math.sin(time * 2 + i) * 0.2,
+            });
+        }
+    }
+    
+    drawBeijingShanghaiTheme() {
+        const time = k.time();
+        const centerX = k.width() / 2;
+        
+        // 北京（左侧）- 天安门剪影
+        const bjX = 60;
+        k.drawRect({
+            pos: k.vec2(bjX - 30, this.groundY - 60),
+            width: 60,
+            height: 60,
+            color: k.rgb("#c0392b"),
+            opacity: 0.5,
+        });
+        // 屋顶
+        k.drawRect({
+            pos: k.vec2(bjX - 35, this.groundY - 70),
+            width: 70,
+            height: 12,
+            color: k.rgb("#c0392b"),
+            opacity: 0.6,
+        });
+        k.drawText({
+            text: "北京",
+            pos: k.vec2(bjX, this.groundY - 90),
+            size: 14,
+            color: k.rgb("#fff"),
+            opacity: 0.7,
+            anchor: "center",
+        });
+        
+        // 上海（右侧）- 东方明珠
+        const shX = k.width() - 60;
+        k.drawRect({
+            pos: k.vec2(shX - 4, this.groundY - 100),
+            width: 8,
+            height: 100,
+            color: k.rgb("#e74c3c"),
+            opacity: 0.5,
+        });
+        k.drawCircle({
+            pos: k.vec2(shX, this.groundY - 70),
+            radius: 12,
+            color: k.rgb("#ff6b9d"),
+            opacity: 0.6,
+        });
+        k.drawText({
+            text: "上海",
+            pos: k.vec2(shX, this.groundY - 110),
+            size: 14,
+            color: k.rgb("#fff"),
+            opacity: 0.7,
+            anchor: "center",
+        });
+        
+        // 发光的连接线（爱心信号）
+        const pulseOpacity = 0.4 + Math.sin(time * 4) * 0.3;
+        
+        // 多条波浪线
+        for (let wave = 0; wave < 3; wave++) {
+            const points = [];
+            for (let i = 0; i <= 20; i++) {
+                const x = bjX + 40 + (i / 20) * (shX - bjX - 80);
+                const y = this.groundY - 100 + Math.sin(time * 3 + i * 0.5 + wave) * 10;
+                points.push(k.vec2(x, y));
+            }
+            
+            for (let i = 0; i < points.length - 1; i++) {
+                k.drawLine({
+                    p1: points[i],
+                    p2: points[i + 1],
+                    width: 2,
+                    color: k.rgb("#ff6b9d"),
+                    opacity: pulseOpacity - wave * 0.1,
+                });
+            }
+        }
+        
+        // 飞行的爱心
+        const heartX = bjX + 60 + ((time * 80) % (shX - bjX - 120));
+        const heartY = this.groundY - 100 + Math.sin(time * 3) * 15;
+        
+        k.drawText({
+            text: "❤",
+            pos: k.vec2(heartX, heartY),
+            size: 16,
+            color: k.rgb("#ff6b9d"),
+            opacity: 0.8,
+        });
+    }
+}
+
+const dynamicBg = new DynamicBackground();
+
+// ========== 游戏场景 ==========
+k.scene("game", () => {
+    // 重置状态
+    currentDay = -50; // 从暧昧期开始
+    currentStageIndex = 0;
+    gameSpeed = 150;
+    triggeredMemories.clear();
+    obstacleSpawnTimer = 0;
+    itemSpawnTimer = 0;
+    cityIndex = 0;
+    cityChangeTimer = 0;
+    isGameRunning = true;
+    
+    // 显示 HUD
+    gameHud.style.display = "flex";
+    controlsHint.style.display = "block";
+    
+    // 固定手感：我们现在用固定逻辑分辨率（16:9），重力/跳跃别再按屏幕缩放，否则会“飞天”
+    const GRAVITY = 2400;
+    k.setGravity(GRAVITY);
+    console.log("⬇️ 重力:", GRAVITY);
+    
+    // 添加动态背景（根据阶段变化颜色）
+    const bgColors = [
+        [255, 154, 158], // Stage 0: 粉色 - 暧昧期
+        [74, 144, 217],  // Stage 1: 蓝色 - 相识/确定关系
+        [255, 140, 66],  // Stage 2: 橙色 - 热恋/双人成行
+        [52, 152, 219],  // Stage 3: 青色 - 沪杭异地
+        [142, 68, 173],  // Stage 4: 紫色 - 旅行
+        [233, 69, 96],   // Stage 5: 粉红 - 北京上海
+    ];
+    
+    const background = k.add([
+        k.rect(k.width(), k.height()),
+        k.pos(0, 0),
+        k.color(74, 144, 217),
+        k.z(-100),
+        "background",
+    ]);
+    
+    // 添加装饰星星（横屏更多星星）
+    for (let i = 0; i < 25; i++) {
+        k.add([
+            k.circle(k.rand(1, 3)),
+            k.pos(k.rand(0, k.width()), k.rand(30, k.height() - 100)),
+            k.color(255, 255, 255),
+            k.opacity(k.rand(0.2, 0.5)),
+            k.z(-90),
+            "star",
+            { twinkleSpeed: k.rand(2, 5), baseOpacity: k.rand(0.2, 0.5) }
+        ]);
+    }
+    
+    // 添加地面显示（与物理地面一致）
+    const ground_display = k.add([
+        k.rect(k.width(), 60),
+        k.pos(0, k.height() - 60),
+        k.color(44, 44, 60),
+        k.z(-50),
+        "ground_display",
+    ]);
+    
+    // 背景颜色更新函数
+    function updateBackground() {
+        const targetColor = bgColors[currentStageIndex] || bgColors[0];
+        const currentColor = background.color;
+        // 平滑过渡
+        background.color.r = k.lerp(currentColor.r, targetColor[0], 0.02);
+        background.color.g = k.lerp(currentColor.g, targetColor[1], 0.02);
+        background.color.b = k.lerp(currentColor.b, targetColor[2], 0.02);
+    }
+    
+    // 星星闪烁
+    function updateStars() {
+        k.get("star").forEach(star => {
+            star.opacity = star.baseOpacity + Math.sin(k.time() * star.twinkleSpeed) * 0.2;
+        });
+    }
+    
+    // 地面碰撞区域（横屏调整）
+    const ground = k.add([
+        k.rect(k.width(), 60),
+        k.pos(0, k.height() - 60),
+        k.area(),
+        k.body({ isStatic: true }),
+        k.color(0, 0, 0),
+        k.opacity(0),
+        "ground",
+    ]);
+    
+    // 玩家角色（使用女朋友的卡通图片）- 横屏调整
+    console.log("🎮 创建玩家角色...");
+    // ========== 统一地面高度（避免“画面地面”和“物理地面”不一致） ==========
+    const GROUND_H = 60;
+    const GROUND_Y = k.height() - GROUND_H;
+    // 更新地面显示位置
+    ground_display.pos.y = GROUND_Y;
+    // 更新物理地面位置
+    ground.pos.y = GROUND_Y;
+    console.log("✅ 地面统一, Y:", GROUND_Y, "H:", GROUND_H);
+
+    let jumpsLeft = 2; // 二段跳
+    let isCrouching = false;
+    
+    // 根据屏幕尺寸动态计算玩家大小
+    const baseScale = Math.min(k.height() / 4000, 0.15); // 基于高度
+    const normalScale = Math.max(0.08, baseScale);
+    const crouchScale = normalScale * 0.6;
+    
+    // 固定跳跃力（配合二段跳）
+    const jumpForce = 620;
+    console.log("🦘 跳跃力:", jumpForce, "玩家大小:", normalScale);
+    
+    const player = k.add([
+        k.sprite("player"),
+        k.pos(k.width() * 0.12, GROUND_Y - 80), // 相对位置
+        k.area({ scale: 0.6 }),
+        k.body({ jumpForce }),
+        k.scale(normalScale),
+        k.z(10),
+        "player",
+        { 
+            normalHeight: normalScale,
+            crouchHeight: crouchScale
+        }
+    ]);
+    console.log("✅ 玩家创建成功, 位置:", player.pos);
+    
+    // 重置跳跃次数（落地时）
+    player.onGround(() => {
+        jumpsLeft = 2;
+    });
+    
+    // 跳跃控制（支持二段跳）
+    function jump() {
+        if (isCrouching) return; // 蹲下时不能跳
+        
+        if (jumpsLeft > 0) {
+            player.jump(); // 使用 body.jumpForce，手感更稳定
+            jumpsLeft--;
+            
+            // 跳跃特效
+            for (let i = 0; i < 3; i++) {
+                k.add([
+                    k.circle(3),
+                    k.pos(player.pos.x + 15, player.pos.y + 40),
+                    k.color(255, 255, 255),
+                    k.opacity(0.6),
+                    k.lifespan(0.3),
+                    k.move(k.vec2(k.rand(-0.5, 0.5), 1).unit(), k.rand(30, 60)),
+                    k.z(5),
+                ]);
+            }
+        }
+    }
+    
+    // 下蹲控制（横屏调整）
+    function startCrouch() {
+        if (!isCrouching && player.isGrounded()) {
+            isCrouching = true;
+            player.scale = k.vec2(normalScale, crouchScale);
+            player.pos.y += 15; // 蹲下位置调整
+        }
+    }
+    
+    function endCrouch() {
+        if (isCrouching) {
+            isCrouching = false;
+            player.scale = k.vec2(normalScale, normalScale);
+            player.pos.y -= 15;
+        }
+    }
+    
+    // 键盘控制
+    k.onKeyPress("space", jump);
+    k.onKeyPress("up", jump);
+    k.onKeyDown("down", startCrouch);
+    k.onKeyRelease("down", endCrouch);
+    
+    // 触摸控制：上半屏幕跳跃，下半屏幕蹲下
+    k.onClick((pos) => {
+        if (pos.y < k.height() * 0.6) {
+            jump();
+        } else {
+            startCrouch();
+            setTimeout(endCrouch, 300); // 自动起身
+        }
+    });
+    
+    k.onTouchStart((pos) => {
+        if (pos.y < k.height() * 0.6) {
+            jump();
+        } else {
+            startCrouch();
+        }
+    });
+    
+    k.onTouchEnd(() => {
+        endCrouch();
+    });
+    
+    // 生成地面障碍物（横屏调整）
+    function spawnObstacle() {
+        const groundY = GROUND_Y;
+        const stage = STORY_CONFIG.stages[currentStageIndex] || {};
+        const obstacle = k.add([
+            k.sprite("obstacle"),
+            k.pos(k.width() + 50, groundY - 35),
+            k.area({ scale: 0.7 }),
+            k.scale(0.9),
+            k.z(5),
+            "obstacle",
+            "ground_obstacle",
+            { 
+                speed: gameSpeed,
+                dayLoss: stage.obstacleDayLoss ?? 3,
+                obstacleName: stage.obstacleName ?? "阻碍",
+                obstacleMeaning: stage.obstacleMeaning ?? "",
+            },
+        ]);
+    }
+    
+    // 生成空中障碍物（需要蹲下躲避）
+    function spawnFlyingObstacle() {
+        const groundY = GROUND_Y;
+        const flyY = groundY - k.height() * 0.3 - Math.random() * k.height() * 0.1;
+        const stage = STORY_CONFIG.stages[currentStageIndex] || {};
+        
+        // 空中障碍物 - 用云朵或其他形状
+        const flyingObs = k.add([
+            k.rect(45, 22, { radius: 10 }),
+            k.pos(k.width() + 50, flyY),
+            k.area(),
+            k.color(180, 180, 200),
+            k.opacity(0.8),
+            k.z(5),
+            "obstacle",
+            "flying_obstacle",
+            { 
+                speed: gameSpeed,
+                dayLoss: Math.max(2, (stage.obstacleDayLoss ?? 3) - 1), // 空中障碍稍微温柔点
+                obstacleName: stage.obstacleName ?? "阻碍",
+                obstacleMeaning: stage.obstacleMeaning ?? "",
+            },
+        ]);
+        
+        // 添加云朵装饰
+        k.add([
+            k.circle(12),
+            k.pos(k.width() + 40, flyY - 5),
+            k.color(180, 180, 200),
+            k.opacity(0.8),
+            k.z(5),
+            "flying_decoration",
+            { speed: gameSpeed },
+        ]);
+        k.add([
+            k.circle(10),
+            k.pos(k.width() + 65, flyY),
+            k.color(180, 180, 200),
+            k.opacity(0.8),
+            k.z(5),
+            "flying_decoration",
+            { speed: gameSpeed },
+        ]);
+    }
+    
+    // 生成收集道具（不同高度）
+    function spawnItem() {
+        const stage = STORY_CONFIG.stages[currentStageIndex];
+        if (!stage) return;
+        
+        const itemSprite = "item_" + stage.itemType;
+        const groundY = GROUND_Y;
+        
+        // 随机高度：地面、中等、高空（相对屏幕高度）
+        const heights = [
+            groundY - 40,   // 地面（不用跳）
+            groundY - 120,  // 中等（单跳可及）
+            groundY - 200,  // 中高（跳跃中段）
+            groundY - 280,  // 高空（二段跳可及）
+        ];
+        const y = heights[Math.floor(Math.random() * heights.length)];
+        
+        const item = k.add([
+            k.sprite(itemSprite),
+            k.pos(k.width() + 50, y),
+            k.area(),
+            k.scale(1.3),
+            k.z(8),
+            "item",
+            { 
+                speed: gameSpeed, 
+                floatOffset: Math.random() * Math.PI * 2,
+                dayGain: stage.itemDayGain ?? 5,
+                itemName: stage.itemName ?? stage.itemType,
+                itemMeaning: stage.itemMeaning ?? "",
+            },
+        ]);
+    }
+
+    // （已移除）平台/台阶系统：用户反馈“束手束脚”，回到更顺滑的地面跑酷节奏
+    
+    // 生成漂浮的爱心装饰（横屏调整）
+    function spawnFloatingHeart() {
+        const y = k.rand(50, k.height() - 100);
+        k.add([
+            k.text("♥", { size: k.rand(14, 24) }),
+            k.pos(k.width() + 50, y),
+            k.color(255, 107, 157),
+            k.opacity(k.rand(0.3, 0.6)),
+            k.z(2),
+            "floating_heart",
+            { speed: gameSpeed * 0.5, floatOffset: Math.random() * Math.PI * 2 },
+        ]);
+    }
+    
+    // 碰撞检测 - 障碍物
+    player.onCollide("obstacle", (obs) => {
+        if (!isGameRunning) return;
+        if (hurtCooldown > 0) return;
+        hurtCooldown = 0.7; // 秒
+
+        const loss = obs?.dayLoss ?? 3;
+        const obstacleName = obs?.obstacleName ?? "阻碍";
+        const obstacleMeaning = obs?.obstacleMeaning ?? "";
+
+        // 扣 Day + 减速（明确代价）
+        currentDay = Math.max(-50, currentDay - loss);
+        gameSpeed = Math.max(80, gameSpeed - (8 + loss)); // 扣得越多，减速越明显
+        k.shake(6);
+
+        // 扣分提示
+        const fx = player.pos.x + 10;
+        const fy = player.pos.y - 10;
+        k.add([
+            k.text(`-${loss} Day · ${obstacleName}`, { size: 18 }),
+            k.pos(fx, fy),
+            k.color(255, 90, 90),
+            k.opacity(1),
+            k.lifespan(1.0),
+            k.move(k.vec2(0, -1), 55),
+            k.z(100),
+        ]);
+        if (obstacleMeaning) {
+            k.add([
+                k.text(obstacleMeaning, { size: 14 }),
+                k.pos(fx, fy + 18),
+                k.color(255, 255, 255),
+                k.opacity(0.7),
+                k.lifespan(1.1),
+                k.move(k.vec2(0, -1), 40),
+                k.z(100),
+            ]);
+        }
+
+        // 闪烁无敌帧
+        let flashCount = 0;
+        const flashInterval = setInterval(() => {
+            player.opacity = player.opacity === 1 ? 0.35 : 1;
+            flashCount++;
+            if (flashCount >= 8) {
+                clearInterval(flashInterval);
+                player.opacity = 1;
+            }
+        }, 80);
+    });
+    
+    // 碰撞检测 - 收集道具
+    player.onCollide("item", (item) => {
+        const itemX = item.pos.x;
+        const itemY = item.pos.y;
+        k.destroy(item);
+        const gain = item.dayGain ?? 5;
+        currentDay += gain; // 奖励的意义：每一个小瞬间，都会把我们推向第1000天
+        gameSpeed = Math.min(250, gameSpeed + 1.5);
+        
+        // “有意义”的拾取反馈：告诉你为什么加 Day
+        k.add([
+            k.text(`+${gain} Day · ${item.itemName || "回忆"}`, { size: 18 }),
+            k.pos(itemX, itemY - 20),
+            k.color(255, 215, 0),
+            k.opacity(1),
+            k.lifespan(1.0),
+            k.move(k.vec2(0, -1), 55),
+            k.z(100),
+        ]);
+
+        if (item.itemMeaning) {
+            k.add([
+                k.text(item.itemMeaning, { size: 14 }),
+                k.pos(itemX, itemY - 2),
+                k.color(255, 255, 255),
+                k.opacity(0.75),
+                k.lifespan(1.1),
+                k.move(k.vec2(0, -1), 40),
+                k.z(100),
+            ]);
+        }
+        
+        // 收集粒子特效
+        for (let i = 0; i < 8; i++) {
+            k.add([
+                k.circle(k.rand(3, 6)),
+                k.pos(itemX, itemY),
+                k.color(255, k.rand(100, 200), k.rand(150, 200)),
+                k.opacity(1),
+                k.lifespan(0.5),
+                k.move(k.vec2(k.rand(-1, 1), k.rand(-1, 1)).unit(), k.rand(80, 180)),
+                k.z(50),
+            ]);
+        }
+    });
+    
+    // 检查回忆触发
+    function checkMemoryTrigger() {
+        for (const memory of STORY_CONFIG.memories) {
+            if (currentDay >= memory.day && !triggeredMemories.has(memory.day)) {
+                triggeredMemories.add(memory.day);
+                showMemory(memory);
+                return;
+            }
+        }
+    }
+    
+    // 显示回忆弹窗
+    function showMemory(memory) {
+        isGameRunning = false;
+        
+        document.getElementById("memory-day").textContent = `Day ${memory.day}`;
+        document.getElementById("memory-title").textContent = memory.title;
+        document.getElementById("memory-text").textContent = memory.text;
+        
+        const imgEl = document.getElementById("memory-img");
+        if (memory.img) {
+            imgEl.src = memory.img;
+            imgEl.style.display = "block";
+        } else {
+            imgEl.style.display = "none";
+        }
+        
+        memoryModal.style.display = "flex";
+    }
+    
+    // 关闭回忆弹窗
+    document.getElementById("memory-close").onclick = () => {
+        memoryModal.style.display = "none";
+        isGameRunning = true;
+    };
+    
+    // 检查阶段切换
+    function checkStageChange() {
+        const stages = STORY_CONFIG.stages;
+        for (let i = 0; i < stages.length; i++) {
+            if (currentDay < stages[i].endDay) {
+                if (currentStageIndex !== i) {
+                    currentStageIndex = i;
+                    stageName.textContent = stages[i].stageName;
+                    
+                    // 阶段切换特效
+                    k.shake(3);
+                }
+                break;
+            }
+        }
+    }
+    
+    // 检查游戏结束
+    function checkEnding() {
+        if (currentDay >= 1000) {
+            showEnding();
+        }
+    }
+    
+    // 显示结局
+    function showEnding() {
+        isGameRunning = false;
+        gameHud.style.display = "none";
+        controlsHint.style.display = "none";
+        
+        // 设置结局文字
+        document.getElementById("ending-text").innerHTML = STORY_CONFIG.endingLetter.text.replace(/\n/g, "<br>");
+        document.getElementById("ending-signature").textContent = STORY_CONFIG.endingLetter.signature;
+        
+        // 粒子特效
+        createConfetti();
+        
+        endingScreen.style.display = "flex";
+    }
+    
+    // 主更新循环
+    k.onUpdate(() => {
+        if (!isGameRunning) return;
+        
+        const dt = k.dt();
+
+        // 障碍碰撞冷却递减
+        if (hurtCooldown > 0) hurtCooldown = Math.max(0, hurtCooldown - dt);
+
+        // ========== 防消失兜底：如果角色掉出屏幕/飞出边界，自动拉回 ==========
+        // 平台 + 二段跳场景下偶发会把角色带出可视范围，这里保证不会“跑着跑着没了”
+        const SAFE_X = k.width() * 0.12;
+        const SAFE_Y = GROUND_Y - 80;
+        if (player.pos.y > k.height() + 220 || player.pos.y < -220 || player.pos.x < -220 || player.pos.x > k.width() + 220) {
+            player.pos.x = SAFE_X;
+            player.pos.y = SAFE_Y;
+            // 重置跳跃/蹲下状态
+            jumpsLeft = 2;
+            isCrouching = false;
+            player.scale = k.vec2(normalScale, normalScale);
+            // 重置可见性（防止闪烁状态卡住）
+            player.opacity = 1;
+            // 尽量把速度也拉回正常，避免连锁“飞出屏幕”
+            gameSpeed = Math.max(150, Math.min(gameSpeed, 220));
+        }
+        
+        // 时间流逝（天数增加）
+        const DAY_SPEED = 6.5; // 越小越慢（推荐 5~8）
+        currentDay += dt * DAY_SPEED;
+        dayCounter.textContent = Math.floor(currentDay);
+        
+        // 更新游戏速度（横屏更快）
+        gameSpeed = 180 + currentDay * 0.08;
+        
+        // 更新动态背景颜色和星星
+        updateBackground();
+        updateStars();
+        
+        // 城市切换计时（阶段5 - 旅行阶段，因为新增了暧昧期）
+        if (currentStageIndex === 4) {
+            cityChangeTimer += dt;
+            if (cityChangeTimer >= 5) {
+                cityChangeTimer = 0;
+                cityIndex++;
+            }
+        }
+        
+        // 生成地面障碍物
+        obstacleSpawnTimer += dt;
+        if (obstacleSpawnTimer >= 2.5 + Math.random() * 1.5) {
+            obstacleSpawnTimer = 0;
+            // 随机选择地面或空中障碍
+            if (Math.random() > 0.4) {
+                spawnObstacle(); // 地面障碍（跳跃躲避）
+            } else {
+                spawnFlyingObstacle(); // 空中障碍（蹲下躲避）
+            }
+        }
+
+        // （已移除）平台生成逻辑
+        
+        // 生成收集道具
+        itemSpawnTimer += dt;
+        if (itemSpawnTimer >= 1.2 + Math.random()) {
+            itemSpawnTimer = 0;
+            spawnItem();
+        }
+        
+        // 生成漂浮爱心装饰
+        if (Math.random() < 0.01) {
+            spawnFloatingHeart();
+        }
+        
+        // 更新障碍物移动
+        k.get("obstacle").forEach(obs => {
+            obs.move(-gameSpeed, 0);
+            if (obs.pos.x < -100) k.destroy(obs);
+        });
+        
+        // 更新飞行装饰物移动
+        k.get("flying_decoration").forEach(dec => {
+            dec.move(-gameSpeed, 0);
+            if (dec.pos.x < -100) k.destroy(dec);
+        });
+        
+        // 更新道具移动（带浮动效果）
+        k.get("item").forEach(item => {
+            item.move(-gameSpeed, 0);
+            // 上下浮动效果
+            if (item.floatOffset !== undefined) {
+                item.pos.y += Math.sin(k.time() * 3 + item.floatOffset) * 0.5;
+            }
+            if (item.pos.x < -100) k.destroy(item);
+        });
+
+        // （已移除）平台移动逻辑
+        
+        // 更新漂浮爱心移动
+        k.get("floating_heart").forEach(heart => {
+            heart.move(-heart.speed, 0);
+            // 轻微浮动
+            if (heart.floatOffset !== undefined) {
+                heart.pos.y += Math.sin(k.time() * 2 + heart.floatOffset) * 0.3;
+            }
+            if (heart.pos.x < -100) k.destroy(heart);
+        });
+        
+        // 玩家位置调整（非蹲下状态）
+        if (player.isGrounded() && !isCrouching) {
+            // 轻微呼吸动画
+        }
+        
+        // 检查各种触发
+        checkStageChange();
+        checkMemoryTrigger();
+        checkEnding();
+    });
+    
+});
+
+// ========== 粒子特效 ==========
+function createConfetti() {
+    const colors = ["#ff6b9d", "#FFD700", "#87CEEB", "#98FB98", "#DDA0DD", "#F0E68C"];
+    
+    for (let i = 0; i < 100; i++) {
+        setTimeout(() => {
+            const particle = document.createElement("div");
+            particle.className = "particle";
+            particle.style.left = Math.random() * 100 + "vw";
+            particle.style.top = "-20px";
+            particle.style.width = (5 + Math.random() * 10) + "px";
+            particle.style.height = (5 + Math.random() * 10) + "px";
+            particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+            particle.style.animationDuration = (2 + Math.random() * 3) + "s";
+            
+            document.body.appendChild(particle);
+            
+            setTimeout(() => particle.remove(), 5000);
+        }, i * 50);
+    }
+}
+
+// ========== 事件监听 ==========
+document.getElementById("start-btn").onclick = () => {
+    startScreen.style.display = "none";
+    k.go("game");
+};
+
+document.getElementById("restart-btn").onclick = () => {
+    endingScreen.style.display = "none";
+    k.go("game");
+};
+
+// 防止双击缩放
+document.addEventListener("dblclick", (e) => {
+    e.preventDefault();
+});
+
+// 防止长按菜单
+document.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+});
+
+console.log("💕 Our 1000-Day Journey - 游戏加载完成！");
+console.log("🎮 提示：在 STORY_CONFIG 中自定义你们的故事！");
+
+// ========== 全屏横屏功能 ==========
+// 点击全屏按钮
+document.getElementById("fullscreen-btn").addEventListener("click", async () => {
+    try {
+        // 请求全屏
+        const elem = document.documentElement;
+        if (elem.requestFullscreen) {
+            await elem.requestFullscreen();
+        } else if (elem.webkitRequestFullscreen) {
+            await elem.webkitRequestFullscreen();
+        } else if (elem.msRequestFullscreen) {
+            await elem.msRequestFullscreen();
+        }
+        
+        // 尝试锁定横屏
+        try {
+            if (screen.orientation && screen.orientation.lock) {
+                await screen.orientation.lock("landscape");
+                console.log("✅ 已锁定横屏");
+            }
+        } catch (e) {
+            console.log("横屏锁定不支持，请手动旋转手机");
+        }
+        
+        // 隐藏提示
+        document.getElementById("rotate-hint").style.display = "none";
+        
+    } catch (err) {
+        console.log("全屏请求失败:", err);
+        alert("请手动旋转手机到横屏模式");
+    }
+});
+
+// 监听屏幕方向变化
+window.addEventListener("orientationchange", () => {
+    setTimeout(() => {
+        const isLandscape = window.innerWidth > window.innerHeight;
+        document.getElementById("rotate-hint").style.display = isLandscape ? "none" : "flex";
+    }, 100);
+});
+
+// 初始检查
+window.addEventListener("resize", () => {
+    const isLandscape = window.innerWidth > window.innerHeight;
+    document.getElementById("rotate-hint").style.display = isLandscape ? "none" : "flex";
+});
+
+} // 结束 initGame 函数
+
+</script>
+</body>
+</html>
